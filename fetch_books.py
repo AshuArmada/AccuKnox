@@ -1,12 +1,9 @@
 import sqlite3
 import requests
-import json
 
 # 1. fetch data from api
 url = "https://openlibrary.org/subjects/python.json?limit=10"
-response = requests.get(url)
-data=response.json()
-print(data)
+response = requests.get(url, timeout=10)
 
 if response.status_code != 200:
     print(f"Failed to fetch data. Status code: {response.status_code}")
@@ -36,8 +33,12 @@ for book in books:
     pub_year = book.get("first_publish_year")
 
     cursor.execute(
-        "INSERT INTO books (title, author, pub_year) VALUES (?, ?, ?)",
-        (title, author, pub_year)
+        """INSERT INTO books (title, author, pub_year)
+           SELECT ?, ?, ? WHERE NOT EXISTS (
+               SELECT 1 FROM books
+               WHERE title = ? AND author = ? AND pub_year IS ?
+           )""",
+        (title, author, pub_year, title, author, pub_year)
     )
 
 conn.commit()
